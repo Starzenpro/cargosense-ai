@@ -1,0 +1,10 @@
+BILL OF LADING
+B/L Number: MAEU-2026-778812
+Shipper: Nayabo Freight Exports (Pty) Ltd, Durban, South Africa
+Consignee: Lagos Import Traders Ltd, Lagos, Nigeria
+Port of Loading: Durban, South Africa
+Port of Discharge: Lagos, Nigeria
+Container Number: MSCU1234567
+Gross Weight: 18450 KG
+Incoterms: FOB
+Total: USD 42500.00
