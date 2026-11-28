@@ -4,6 +4,8 @@ from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
+from app.shipments import router as shipment_router
+
 from app.schemas import (
     AnomalyCheckRequest,
     AnomalyCheckResponse,
@@ -27,6 +29,8 @@ app = FastAPI(
     ),
     version="0.1.0",
 )
+
+app.include_router(shipment_router)
 
 _doc_service = DocumentExtractionService()
 _rag_engine = RAGEngine()

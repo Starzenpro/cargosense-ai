@@ -6,3 +6,4 @@ app/models/
 data/synthetic_shipments.csv
 mlflow.db
 mlruns/
+.cargosense/
