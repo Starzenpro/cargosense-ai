@@ -98,3 +98,11 @@ document processing into an Azure + Microsoft Power Platform ecosystem
 for a logistics/freight-forwarding operator — end to end, from model
 training through CI/CD to (optional) cloud deployment, not just a
 notebook.
+
+## Freight desk walkthrough
+
+Open the API root after starting CargoSense. The freight desk can extract
+the prefilled synthetic bill of lading, query logistics knowledge and
+check the sample freight invoice against its route baseline. It displays
+actual API results and reports whether the prediction model is loaded.
+The desk is intended for a local demonstration without customer data.

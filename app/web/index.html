@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CargoSense AI | Freight desk</title>
+<link rel="stylesheet" href="/workspace-assets/desk.css">
+<script defer src="/workspace-assets/desk.js"></script>
+<header><strong>CargoSense AI</strong> <span>Freight desk</span></header>
+<main>
+<h1>Review a shipment</h1>
+<p>Use synthetic data. Review every extracted value before using it in an operational decision.</p>
+<p id="health" role="status">Checking service status…</p>
+<div class="panels">
+<form data-endpoint="/extract-document">
+<h2>Freight document</h2>
+<label for="document">Bill of lading text</label>
+<textarea id="document" name="raw_text" rows="8" required>Bill of Lading
+B/L Number: SYN-49281
+Vessel: Pacific Cedar
+Port of Loading: Durban
+Port of Discharge: Rotterdam</textarea>
+<button>Extract fields</button>
+<pre role="status"></pre>
+</form>
+<form data-endpoint="/ask">
+<h2>Logistics knowledge</h2>
+<label for="question">Question</label>
+<textarea id="question" name="question" rows="8" required>What documentation is needed for customs clearance?</textarea>
+<button>Find guidance</button>
+<pre role="status"></pre>
+</form>
+<form data-endpoint="/detect-anomaly">
+<h2>Invoice anomaly</h2>
+<label for="invoice">Synthetic invoice amount</label>
+<input id="invoice" name="invoice_amount" type="number" min="0" step="0.01" value="1720" required>
+<label for="average">Route average amount</label>
+<input id="average" name="route_avg_amount" type="number" min="0" step="0.01" value="1000" required>
+<label for="deviation">Route standard deviation</label>
+<input id="deviation" name="route_std_amount" type="number" min="0" step="0.01" value="150" required>
+<button>Check invoice</button>
+<pre role="status"></pre>
+</form>
+</div>
+</main>
+</html>
