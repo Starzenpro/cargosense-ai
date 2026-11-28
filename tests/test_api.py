@@ -50,3 +50,13 @@ def test_predict_delay_endpoint_returns_503_before_training():
     # Model may or may not be trained depending on test order/CI step;
     # both a successful prediction and a clear 503 are valid states.
     assert resp.status_code in (200, 503)
+
+
+def test_freight_desk_serves_interface_and_same_origin_client():
+    page = client.get("/")
+    assert page.status_code == 200
+    assert "Review a shipment" in page.text
+    assert 'data-endpoint="/extract-document"' in page.text
+    script = client.get("/workspace-assets/desk.js")
+    assert script.status_code == 200
+    assert "result.textContent" in script.text
