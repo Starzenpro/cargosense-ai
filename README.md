@@ -106,3 +106,7 @@ the prefilled synthetic bill of lading, query logistics knowledge and
 check the sample freight invoice against its route baseline. It displays
 actual API results and reports whether the prediction model is loaded.
 The desk is intended for a local demonstration without customer data.
+
+## Synthetic shipment register
+
+Use the interactive API at `/docs` to register a shipment, list by status and progress it from registered to in transit to delivered. The SQLite file defaults to `.cargosense/shipments.sqlite3`. Set `CARGOSENSE_DB_PATH` to place it on a persistent volume. This register is intended for local synthetic use. Shipment tracking integrations, user access controls, milestone history and a dedicated shipment management interface remain outstanding.
