@@ -51,7 +51,38 @@ def connection():
             status TEXT NOT NULL CHECK (status IN ('registered', 'in_transit', 'delivered'))
         )
     """)
+    db.execute("PRAGMA foreign_keys = ON")
+    db.execute("""
+        CREATE TABLE IF NOT EXISTS shipment_milestones (
+            id INTEGER PRIMARY KEY,
+            shipment_id TEXT NOT NULL REFERENCES shipments(id),
+            actor TEXT NOT NULL,
+            event_type TEXT NOT NULL,
+            previous_status TEXT,
+            new_status TEXT NOT NULL,
+            occurred_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        )
+    """)
     return db
+
+
+def record_milestone(db, shipment_id, old_status, new_status):
+    db.execute("""
+        INSERT INTO shipment_milestones (shipment_id, actor, event_type, previous_status, new_status)
+        VALUES (?, 'local-demo', ?, ?, ?)
+    """, (shipment_id, "registered" if old_status is None else "status_changed", old_status, new_status))
+
+
+@router.get("/{shipment_id}/milestones")
+def milestones(shipment_id: str):
+    with closing(connection()) as db:
+        if db.execute("SELECT 1 FROM shipments WHERE id = ?", (shipment_id,)).fetchone() is None:
+            raise HTTPException(404, "Shipment not found")
+        rows = db.execute("""
+            SELECT id, actor, event_type, previous_status, new_status, occurred_at
+            FROM shipment_milestones WHERE shipment_id = ? ORDER BY id
+        """, (shipment_id,)).fetchall()
+    return [dict(row) for row in rows]
 
 
 @router.post("", response_model=Shipment, status_code=201)
@@ -62,6 +93,7 @@ def register(payload: ShipmentInput):
             INSERT INTO shipments (id, customer, carrier, origin, destination, mode, estimated_arrival, status)
             VALUES (:id, :customer, :carrier, :origin, :destination, :mode, :estimated_arrival, :status)
         """, shipment.model_dump(mode="json"))
+        record_milestone(db, shipment.id, None, shipment.status)
     return shipment
 
 
@@ -86,4 +118,5 @@ def transition(shipment_id: str, payload: Transition):
             raise HTTPException(404, "Shipment not found")
         if not updated:
             raise HTTPException(409, "Invalid shipment lifecycle transition")
+        record_milestone(db, shipment_id, preceding[payload.status], payload.status)
         return dict(row)
