@@ -20,3 +20,7 @@ def test_register_and_transition_synthetic_shipment(tmp_path, monkeypatch):
     with TestClient(app) as restarted:
         assert restarted.get("/shipments?status=in_transit").json() == []
         assert restarted.get("/shipments?status=delivered").json()[0]["id"] == data["id"]
+        history = restarted.get(f"/shipments/{data['id']}/milestones").json()
+        assert [event["new_status"] for event in history] == ["registered", "in_transit", "delivered"]
+        assert [event["previous_status"] for event in history] == [None, "registered", "in_transit"]
+        assert all(event["actor"] == "local-demo" and event["occurred_at"] for event in history)

@@ -110,3 +110,8 @@ The desk is intended for a local demonstration without customer data.
 ## Synthetic shipment register
 
 Use the interactive API at `/docs` to register a shipment, list by status and progress it from registered to in transit to delivered. The SQLite file defaults to `.cargosense/shipments.sqlite3`. Set `CARGOSENSE_DB_PATH` to place it on a persistent volume. This register is intended for local synthetic use. Shipment tracking integrations, user access controls, milestone history and a dedicated shipment management interface remain outstanding.
+
+Use GET /shipments/{shipment_id}/milestones to retrieve events in insertion
+order. The database commits each event with its shipment registration or
+status update. The actor is the fixed local demo identity. Existing shipments
+gain history on their next transition. Earlier events are unavailable.
