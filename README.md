@@ -115,3 +115,12 @@ Use GET /shipments/{shipment_id}/milestones to retrieve events in insertion
 order. The database commits each event with its shipment registration or
 status update. The actor is the fixed local demo identity. Existing shipments
 gain history on their next transition. Earlier events are unavailable.
+
+Shipment APIs require an operator-provisioned bearer identity. Set
+CARGOSENSE_SHIPMENT_IDENTITIES to a JSON array with actor, customer, role,
+digest and expires_at. Use a unique actor and a random bearer token with at
+least 32 bytes of entropy, store its lowercase SHA-256 digest, and specify
+an expiration as Unix seconds. Each identity can read only its configured
+customer. Operators and managers can register shipments. Managers alone
+can change status. Removing a digest revokes access. Existing event actors
+are retained.

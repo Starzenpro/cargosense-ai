@@ -7,8 +7,14 @@ import sqlite3
 from typing import Annotated, Literal
 from uuid import uuid4
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, StringConstraints
+
+from app.shipment_auth import ShipmentIdentity, require_shipment_roles, shipment_identity
+
+Reader = Annotated[ShipmentIdentity, Depends(shipment_identity)]
+Registrar = Annotated[ShipmentIdentity, Depends(require_shipment_roles("operator", "manager"))]
+Manager = Annotated[ShipmentIdentity, Depends(require_shipment_roles("manager"))]
 
 router = APIRouter(prefix="/shipments", tags=["shipments"])
 Label = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
@@ -66,17 +72,17 @@ def connection():
     return db
 
 
-def record_milestone(db, shipment_id, old_status, new_status):
+def record_milestone(db, shipment_id, old_status, new_status, actor):
     db.execute("""
         INSERT INTO shipment_milestones (shipment_id, actor, event_type, previous_status, new_status)
-        VALUES (?, 'local-demo', ?, ?, ?)
-    """, (shipment_id, "registered" if old_status is None else "status_changed", old_status, new_status))
+        VALUES (?, ?, ?, ?, ?)
+    """, (shipment_id, actor, "registered" if old_status is None else "status_changed", old_status, new_status))
 
 
 @router.get("/{shipment_id}/milestones")
-def milestones(shipment_id: str, limit: Annotated[int, Query(ge=1, le=100)] = 50, after: Annotated[int, Query(ge=0)] = 0):
+def milestones(shipment_id: str, identity: Reader, limit: Annotated[int, Query(ge=1, le=100)] = 50, after: Annotated[int, Query(ge=0)] = 0):
     with closing(connection()) as db:
-        if db.execute("SELECT 1 FROM shipments WHERE id = ?", (shipment_id,)).fetchone() is None:
+        if db.execute("SELECT 1 FROM shipments WHERE id = ? AND customer = ?", (shipment_id, identity.customer)).fetchone() is None:
             raise HTTPException(404, "Shipment not found")
         rows = db.execute("""
             SELECT id, actor, event_type, previous_status, new_status, occurred_at
@@ -86,46 +92,48 @@ def milestones(shipment_id: str, limit: Annotated[int, Query(ge=1, le=100)] = 50
 
 
 @router.post("", response_model=Shipment, status_code=201)
-def register(payload: ShipmentInput):
+def register(payload: ShipmentInput, identity: Registrar):
+    if payload.customer != identity.customer:
+        raise HTTPException(403, "Shipment customer outside authorized scope")
     shipment = Shipment(**payload.model_dump(), id=str(uuid4()), status="registered")
     with closing(connection()) as db, db:
         db.execute("""
             INSERT INTO shipments (id, customer, carrier, origin, destination, mode, estimated_arrival, status)
             VALUES (:id, :customer, :carrier, :origin, :destination, :mode, :estimated_arrival, :status)
         """, shipment.model_dump(mode="json"))
-        record_milestone(db, shipment.id, None, shipment.status)
+        record_milestone(db, shipment.id, None, shipment.status, identity.actor)
     return shipment
 
 
 @router.get("", response_model=list[Shipment])
-def shipments(limit: Annotated[int, Query(ge=1, le=100)] = 50, status: Status | None = None):
+def shipments(identity: Reader, limit: Annotated[int, Query(ge=1, le=100)] = 50, status: Status | None = None):
     with closing(connection()) as db:
         rows = db.execute(
-            "SELECT * FROM shipments WHERE (? IS NULL OR status = ?) ORDER BY rowid DESC LIMIT ?",
-            (status, status, limit),
+            "SELECT * FROM shipments WHERE customer = ? AND (? IS NULL OR status = ?) ORDER BY rowid DESC LIMIT ?",
+            (identity.customer, status, status, limit),
         ).fetchall()
     return [dict(row) for row in rows]
 
 
 @router.get("/{shipment_id}", response_model=Shipment)
-def shipment_details(shipment_id: str):
+def shipment_details(shipment_id: str, identity: Reader):
     with closing(connection()) as db:
-        row = db.execute("SELECT * FROM shipments WHERE id = ?", (shipment_id,)).fetchone()
+        row = db.execute("SELECT * FROM shipments WHERE id = ? AND customer = ?", (shipment_id, identity.customer)).fetchone()
     if row is None:
         raise HTTPException(404, "Shipment not found")
     return dict(row)
 
 
 @router.patch("/{shipment_id}/status", response_model=Shipment)
-def transition(shipment_id: str, payload: Transition):
+def transition(shipment_id: str, payload: Transition, identity: Manager):
     preceding = {"in_transit": "registered", "delivered": "in_transit"}
     with closing(connection()) as db, db:
-        updated = db.execute("UPDATE shipments SET status = ? WHERE id = ? AND status = ?",
-                             (payload.status, shipment_id, preceding[payload.status])).rowcount
-        row = db.execute("SELECT * FROM shipments WHERE id = ?", (shipment_id,)).fetchone()
+        updated = db.execute("UPDATE shipments SET status = ? WHERE id = ? AND status = ? AND customer = ?",
+                             (payload.status, shipment_id, preceding[payload.status], identity.customer)).rowcount
+        row = db.execute("SELECT * FROM shipments WHERE id = ? AND customer = ?", (shipment_id, identity.customer)).fetchone()
         if row is None:
             raise HTTPException(404, "Shipment not found")
         if not updated:
             raise HTTPException(409, "Invalid shipment lifecycle transition")
-        record_milestone(db, shipment_id, preceding[payload.status], payload.status)
+        record_milestone(db, shipment_id, preceding[payload.status], payload.status, identity.actor)
         return dict(row)
