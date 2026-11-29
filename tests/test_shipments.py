@@ -24,3 +24,9 @@ def test_register_and_transition_synthetic_shipment(tmp_path, monkeypatch):
         assert [event["new_status"] for event in history] == ["registered", "in_transit", "delivered"]
         assert [event["previous_status"] for event in history] == [None, "registered", "in_transit"]
         assert all(event["actor"] == "local-demo" and event["occurred_at"] for event in history)
+        assert restarted.get(f"/shipments/{data['id']}").json()["status"] == "delivered"
+        page = restarted.get(f"/shipments/{data['id']}/milestones?limit=1").json()
+        assert len(page) == 1
+        tail = restarted.get(f"/shipments/{data['id']}/milestones", params={"after": page[0]["id"]}).json()
+        assert [event["new_status"] for event in tail] == ["in_transit", "delivered"]
+        assert restarted.get("/shipments/missing").status_code == 404

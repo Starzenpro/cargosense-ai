@@ -74,14 +74,14 @@ def record_milestone(db, shipment_id, old_status, new_status):
 
 
 @router.get("/{shipment_id}/milestones")
-def milestones(shipment_id: str):
+def milestones(shipment_id: str, limit: Annotated[int, Query(ge=1, le=100)] = 50, after: Annotated[int, Query(ge=0)] = 0):
     with closing(connection()) as db:
         if db.execute("SELECT 1 FROM shipments WHERE id = ?", (shipment_id,)).fetchone() is None:
             raise HTTPException(404, "Shipment not found")
         rows = db.execute("""
             SELECT id, actor, event_type, previous_status, new_status, occurred_at
-            FROM shipment_milestones WHERE shipment_id = ? ORDER BY id
-        """, (shipment_id,)).fetchall()
+            FROM shipment_milestones WHERE shipment_id = ? AND id > ? ORDER BY id LIMIT ?
+        """, (shipment_id, after, limit)).fetchall()
     return [dict(row) for row in rows]
 
 
@@ -105,6 +105,15 @@ def shipments(limit: Annotated[int, Query(ge=1, le=100)] = 50, status: Status | 
             (status, status, limit),
         ).fetchall()
     return [dict(row) for row in rows]
+
+
+@router.get("/{shipment_id}", response_model=Shipment)
+def shipment_details(shipment_id: str):
+    with closing(connection()) as db:
+        row = db.execute("SELECT * FROM shipments WHERE id = ?", (shipment_id,)).fetchone()
+    if row is None:
+        raise HTTPException(404, "Shipment not found")
+    return dict(row)
 
 
 @router.patch("/{shipment_id}/status", response_model=Shipment)
