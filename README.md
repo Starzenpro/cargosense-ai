@@ -109,11 +109,11 @@ The desk is intended for a local demonstration without customer data.
 
 ## Synthetic shipment register
 
-Use the interactive API at `/docs` to register a shipment, list by status and progress it from registered to in transit to delivered. The SQLite file defaults to `.cargosense/shipments.sqlite3`. Set `CARGOSENSE_DB_PATH` to place it on a persistent volume. This register is intended for local synthetic use. Shipment tracking integrations, user access controls, milestone history and a dedicated shipment management interface remain outstanding.
+Use the interactive API at `/docs` to register a shipment, list by status and progress it from registered to in transit to delivered. Set `CARGOSENSE_DB_PATH` to place the SQLite file on a persistent volume. It defaults to `.cargosense/shipments.sqlite3`.
 
 Use GET /shipments/{shipment_id}/milestones to retrieve events in insertion
 order. The database commits each event with its shipment registration or
-status update. The actor is the fixed local demo identity. Existing shipments
+status update. The actor comes from the authenticated identity. Existing shipments
 gain history on their next transition. Earlier events are unavailable.
 
 Shipment APIs require an operator-provisioned bearer identity. Set
@@ -124,3 +124,9 @@ an expiration as Unix seconds. Each identity can read only its configured
 customer. Operators and managers can register shipments. Managers alone
 can change status. Removing a digest revokes access. Existing event actors
 are retained.
+
+Open the freight desk and load the shipment register with a synthetic staff
+token. Operators and managers can record an exception. A manager claims
+it for review and the assigned reviewer records the resolution. Exception
+changes and their milestone entries commit together. Shipment lifecycle
+status is changed through its separate authorized transition.

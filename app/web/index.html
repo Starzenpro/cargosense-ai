@@ -10,6 +10,36 @@
 <h1>Review a shipment</h1>
 <p>Use synthetic data. Review every extracted value before using it in an operational decision.</p>
 <p id="health" role="status">Checking service status…</p>
+<section aria-labelledby="shipment-register">
+<h2 id="shipment-register">Shipment exceptions</h2>
+<form id="shipment-access">
+<label for="shipment-token">Synthetic staff token</label>
+<input id="shipment-token" type="password" autocomplete="off" required>
+<button>Load shipment register</button>
+</form>
+<p id="shipment-feedback" role="status"></p>
+<div id="shipment-tools" hidden>
+<label for="shipment-select">Shipment</label>
+<select id="shipment-select"></select>
+<ul id="shipment-exceptions"></ul>
+<form id="report-exception">
+<h3>Report an exception</h3>
+<label for="exception-type">Type</label>
+<select id="exception-type" name="exception_type">
+<option value="delay">Delay</option><option value="missing_documentation">Missing documentation</option>
+<option value="carrier_disruption">Carrier disruption</option><option value="invoice_anomaly">Invoice anomaly</option>
+<option value="customs_documentation">Customs documentation</option><option value="delivery_discrepancy">Delivery discrepancy</option>
+</select>
+<label for="exception-severity">Severity</label>
+<select id="exception-severity" name="severity">
+<option>low</option><option>medium</option><option>high</option><option>critical</option>
+</select>
+<label for="exception-description">Description</label>
+<textarea id="exception-description" name="description" required maxlength="2000"></textarea>
+<button>Report exception</button>
+</form>
+</div>
+</section>
 <div class="panels">
 <form data-endpoint="/extract-document">
 <h2>Freight document</h2>
