@@ -1,88 +1,38 @@
-# CargoSense AI
+# CargoSense AI · Freight desk
 
-Extract freight details, search logistics references and review shipment exceptions in one local workspace. The demo uses synthetic records and local providers by default. Azure integrations are optional.
+Review a bill of lading, look up customs guidance and compare a freight invoice with its route average. The local desk combines document extraction, retrieval and an XGBoost delay model in a FastAPI application.
 
-## What it does
+![Freight desk showing a parsed Durban shipment, customs guidance and an unusual invoice](docs/demo.jpg)
 
-| Endpoint | Purpose |
-|---|---|
-| `POST /extract-document` | Intelligent document processing — pulls structured fields (B/L number, container, incoterm, weight, amount) out of raw freight-document text |
-| `POST /ask` | RAG copilot over an operations knowledge base (incoterms, customs playbook) — the same shape of endpoint a Power BI Q&A visual or Copilot Studio agent would call |
-| `POST /predict-delay` | XGBoost shipment delay-risk classifier (low/medium/high tier) |
-| `POST /detect-anomaly` | Explainable per-route invoice anomaly check (z-score + plain-English reason) |
-| `GET /health` | Liveness + model-loaded status, for container orchestration probes |
+## Run the demo
 
-## Quickstart
+Use a clean environment without Azure credentials. The local providers require no cloud account. Run these commands from the repository root in a Bash terminal with Python 3.12.
 
 ```bash
-python -m venv .venv && source .venv/bin/activate
-pip install -r requirements-dev.txt
-cp .env.example .env   # optional — leave blank to run on local fallbacks
-
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements-demo.txt
 python scripts/generate_synthetic_data.py
 python scripts/train_delay_model.py
-
 python demo.py
-# -> http://localhost:8000/docs for interactive Swagger UI
 ```
 
-Open `http://127.0.0.1:8000/` in your browser. The launcher displays temporary operator and manager tokens in your private terminal. They expire after one hour. Use synthetic records only. For preconfigured identities, start `uvicorn app.main:app --host 127.0.0.1` instead.
+Open the [freight desk](http://127.0.0.1:8000/) and look for **Delay model loaded**. The launcher creates one-hour operator and manager tokens. Keep the terminal private.
 
-Run the offline tests with Python 3.12.
+| Action | Expected result with the supplied examples |
+| --- | --- |
+| Extract fields | The bill of lading number is `SYN-49281` and the origin is Durban. |
+| Find guidance | The local knowledge base returns customs guidance and source references. |
+| Check invoice | The invoice of 1,720 is 4.8 standard deviations above the route average of 1,000. |
 
-```bash
-python -m pytest -q
-```
+The [API explorer](http://127.0.0.1:8000/docs) also exposes `POST /predict-delay` and the shipment register. Use only synthetic documents. Review extracted fields and model outputs before acting on them.
 
-Or run the whole thing in Docker:
+## Architecture and verification
 
-```bash
-docker compose up --build
-```
-
-## Going to real Azure services
-
-Fill in `AZURE_OPENAI_*` and `AZURE_DOCINTELLIGENCE_*` in `.env` and
-restart — `app/providers/llm_provider.py` and
-`app/providers/doc_intelligence.py` detect the credentials and switch
-providers automatically. No other code changes needed.
-
-## Project layout
-
-```
-app/
-  providers/       # Azure OpenAI / Doc Intelligence, each with a local fallback
-  services/        # document extraction, RAG engine, delay model, anomaly detector, drift monitor
-  main.py          # FastAPI app wiring it all together
-scripts/           # synthetic data generation + model training (MLflow-tracked)
-tests/             # unit + API tests, fully offline
-main.bicep         # Azure Container Apps deployment
-.github/workflows/ # Offline tests on pushes and pull requests
-docs/              # architecture, model card, responsible AI / governance
-```
-
-## MLOps & deployment
-
-- **Model tracking**: every training run is logged to MLflow
-  (`scripts/train_delay_model.py`) — params, metrics, and the model
-  artifact.
-- **Drift detection**: `app/services/drift_monitor.py` computes PSI per
-  feature; see `docs/model_card.md` for how it fits the retraining
-  story.
-
-## Governance
-
-See [`docs/responsible_ai.md`](docs/responsible_ai.md) for the
-Responsible AI checklist and [`docs/model_card.md`](docs/model_card.md)
-for the delay model's intended use, limitations, and monitoring plan.
-
-## Freight desk walkthrough
-
-Open the API root after starting CargoSense. The freight desk can extract
-the prefilled synthetic bill of lading, query logistics knowledge and
-check the sample freight invoice against its route baseline. It displays
-actual API results and reports whether the prediction model is loaded.
-The desk is intended for a local demonstration without customer data.
+- [Architecture](docs/architecture.md) covers service boundaries and optional providers.
+- [Model card](docs/model_card.md) and [responsible AI notes](docs/responsible_ai.md) describe the synthetic training data and limitations.
+- Run `python -m pytest -q` in the activated environment. Tests cover extraction, retrieval, anomaly checks, model handling and shipment workflows.
+- The demo requirements omit MLflow and the Azure SDKs. Use `requirements-dev.txt` for the full integration dependencies. Supplying cloud credentials can send input to external services.
 
 ## Synthetic shipment register
 

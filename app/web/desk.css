@@ -13,3 +13,11 @@ button { margin-top: .8rem; background: #00596a; color: white; padding: .6rem 1r
 button:disabled { opacity: .65; }
 :focus-visible { outline: 3px solid #ad5200; outline-offset: 2px; }
 pre { white-space: pre-wrap; overflow-wrap: anywhere; margin-bottom: 0; }
+h1 { font-size:clamp(2rem,4vw,2.7rem); letter-spacing:-.04em; margin:.5rem 0; }
+#health { display:inline-block; margin:0 0 1.4rem; background:#d9ede7; color:#105849; border-radius:1rem; padding:.35rem .85rem; font-weight:600; }
+.panels form { border-top:4px solid #00727a; padding:1.3rem; min-width:0; }
+.panels form:nth-child(2) { border-top-color:#4359a4; }
+.panels form:nth-child(3) { border-top-color:#ba651b; }
+pre:not(:empty) { background:#edf4f6; padding:.85rem; border-radius:.4rem; line-height:1.5; }
+section { margin:2rem 0; }
+button { cursor:pointer; }
