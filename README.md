@@ -1,20 +1,10 @@
 # CargoSense AI
 
-Freight document intelligence, an operations RAG copilot, and
-predictive delay/anomaly detection for logistics operations — built as
-a direct, hands-on match to an AI Engineer role scoped around Azure AI
-Services, Azure OpenAI, RAG, intelligent document processing, and
-Microsoft Power Platform integration for a multimodal logistics
-operator.
-
-Runs entirely offline out of the box (no Azure subscription required to
-clone, test, or demo it) and switches to real Azure OpenAI / Azure AI
-Document Intelligence the moment credentials are supplied — see
-[Design decisions](docs/architecture.md#design-decisions-worth-calling-out).
+Extract freight details, search logistics references and review shipment exceptions in one local workspace. The demo uses synthetic records and local providers by default. Azure integrations are optional.
 
 ## What it does
 
-| Endpoint | Job-spec capability |
+| Endpoint | Purpose |
 |---|---|
 | `POST /extract-document` | Intelligent document processing — pulls structured fields (B/L number, container, incoterm, weight, amount) out of raw freight-document text |
 | `POST /ask` | RAG copilot over an operations knowledge base (incoterms, customs playbook) — the same shape of endpoint a Power BI Q&A visual or Copilot Studio agent would call |
@@ -32,14 +22,16 @@ cp .env.example .env   # optional — leave blank to run on local fallbacks
 python scripts/generate_synthetic_data.py
 python scripts/train_delay_model.py
 
-uvicorn app.main:app --reload
+python demo.py
 # -> http://localhost:8000/docs for interactive Swagger UI
 ```
 
-Run the test suite (19 tests, all offline):
+Open `http://127.0.0.1:8000/` in your browser. The launcher displays temporary operator and manager tokens in your private terminal. They expire after one hour. Use synthetic records only. For preconfigured identities, start `uvicorn app.main:app --host 127.0.0.1` instead.
+
+Run the offline tests with Python 3.12.
 
 ```bash
-pytest -v
+python -m pytest -q
 ```
 
 Or run the whole thing in Docker:
@@ -63,20 +55,14 @@ app/
   services/        # document extraction, RAG engine, delay model, anomaly detector, drift monitor
   main.py          # FastAPI app wiring it all together
 scripts/           # synthetic data generation + model training (MLflow-tracked)
-tests/             # 19 unit + API tests, fully offline
-infra/bicep/       # Azure Container Apps deployment
-.github/workflows/ # CI (lint, test, build) + CD (deploy to Azure)
+tests/             # unit + API tests, fully offline
+main.bicep         # Azure Container Apps deployment
+.github/workflows/ # Offline tests on pushes and pull requests
 docs/              # architecture, model card, responsible AI / governance
 ```
 
 ## MLOps & deployment
 
-- **CI** (`.github/workflows/ci.yml`): lint → train baseline model →
-  test → build Docker image, on every push/PR.
-- **CD** (`.github/workflows/cd.yml`): on successful CI on `main`,
-  builds/pushes the image to Azure Container Registry and deploys via
-  the Bicep template in `infra/bicep/main.bicep` (inert until Azure
-  credentials are added as repo secrets — see the workflow file).
 - **Model tracking**: every training run is logged to MLflow
   (`scripts/train_delay_model.py`) — params, metrics, and the model
   artifact.
@@ -89,15 +75,6 @@ docs/              # architecture, model card, responsible AI / governance
 See [`docs/responsible_ai.md`](docs/responsible_ai.md) for the
 Responsible AI checklist and [`docs/model_card.md`](docs/model_card.md)
 for the delay model's intended use, limitations, and monitoring plan.
-
-## Why this repo exists
-
-Built to demonstrate hands-on coverage of an AI Engineer job spec
-centred on embedding LLM/RAG, predictive analytics, and intelligent
-document processing into an Azure + Microsoft Power Platform ecosystem
-for a logistics/freight-forwarding operator — end to end, from model
-training through CI/CD to (optional) cloud deployment, not just a
-notebook.
 
 ## Freight desk walkthrough
 
