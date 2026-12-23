@@ -1,0 +1,11 @@
+streamlit>=1.50,<2
+fastapi==0.115.*
+uvicorn>=0.32,<1
+requests>=2.32,<3
+pydantic>=2.11,<3
+scikit-learn==1.5.2
+numpy==2.1.*
+pandas==2.2.*
+joblib>=1.4,<2
+xgboost-cpu==2.1.4
+python-dotenv>=1,<2
