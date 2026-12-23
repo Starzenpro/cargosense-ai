@@ -1,10 +1,14 @@
 # CargoSense AI · Freight desk
 
+**[Try the live demo ↗](https://starzenpro.github.io/Starzenpro/#cargo)** · No sign-in or installation required.
+
+Extract a bill of lading, search the customs playbook and check an invoice against a route baseline. The browser edition runs in JavaScript with sample data. Follow the local instructions below for the full application.
+
 Review a bill of lading, look up customs guidance and compare a freight invoice with its route average. The local desk combines document extraction, retrieval and an XGBoost delay model in a FastAPI application.
 
 ![Freight desk showing a parsed Durban shipment, customs guidance and an unusual invoice](docs/demo.jpg)
 
-## Run the demo
+## Run locally
 
 Use a clean environment without Azure credentials. The local providers require no cloud account. Run these commands from the repository root in a Bash terminal with Python 3.12.
 
