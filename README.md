@@ -1,8 +1,8 @@
 # CargoSense AI · Freight desk
 
-**[Try the live demo ↗](https://starzenpro.github.io/Starzenpro/#cargo)** · No sign-in or installation required.
+**[Open the live Python app ↗](https://starzenpro-cargosense.streamlit.app/)** · [Instant browser version](https://starzenpro.github.io/Starzenpro/#cargo)
 
-Extract a bill of lading, search the customs playbook and check an invoice against a route baseline. The browser edition runs in JavaScript with sample data. Follow the local instructions below for the full application.
+Extract a bill of lading, retrieve customs guidance and predict delays with XGBoost. The [server app](cloud/streamlit_app.py) runs on Streamlit Community Cloud. If it is asleep, select the wake-up option and allow time for startup. Use sample data only. Temporary state can reset.
 
 Review a bill of lading, look up customs guidance and compare a freight invoice with its route average. The local desk combines document extraction, retrieval and an XGBoost delay model in a FastAPI application.
 
